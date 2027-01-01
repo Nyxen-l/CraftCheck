@@ -57,6 +57,15 @@ def audit_server(server_dir: str | Path) -> list[Finding]:
                 findings.append(Finding("ERROR", f"server.{key}.invalid", f"{key} must be an integer."))
 
     eula = root / "eula.txt"
-    if eula.is_file() and "eula=true" not in eula.read_text(encoding="utf-8-sig").replace(" ", "").lower():
-        findings.append(Finding("INFO", "eula.not_accepted", "eula.txt does not contain eula=true."))
+    if eula.is_file():
+        accepted = any(
+            line.strip()
+            and not line.lstrip().startswith(("#", "!"))
+            and "=" in line
+            and line.split("=", 1)[0].strip().lower() == "eula"
+            and line.split("=", 1)[1].strip().lower() == "true"
+            for line in eula.read_text(encoding="utf-8-sig").splitlines()
+        )
+        if not accepted:
+            findings.append(Finding("INFO", "eula.not_accepted", "eula.txt does not contain an active eula=true setting."))
     return findings
